@@ -1,0 +1,16 @@
+# 生产环境配置（启动时通过 --spring.profiles.active=prod 激活）
+# 生产环境必须通过环境变量提供 MINISHOP_JWT_SECRET、MINISHOP_CORS_ORIGINS 等敏感配置
+
+minishop:
+  jwt:
+    secret: ${MINISHOP_JWT_SECRET}
+  payment:
+    mock-third-party-enabled: false
+  rate-limit:
+    enabled: true
+
+springdoc:
+  swagger-ui:
+    enabled: false
+  api-docs:
+    enabled: false

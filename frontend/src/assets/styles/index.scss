@@ -1,0 +1,110 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --shop-primary: #f42424;
+  --shop-primary-hover: #ff3b3b;
+  --shop-primary-soft: #fff1f1;
+  --shop-price: #f42424;
+  --shop-bg: #f5f7fa;
+  --shop-card-bg: #ffffff;
+  --shop-border: #ebedf0;
+  --shop-text: #1f2329;
+  --shop-text-secondary: #646a73;
+  --shop-text-muted: #8f959e;
+  --pc-width: 1210px;
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100%;
+  color: var(--shop-text);
+  background: var(--shop-bg);
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+.pc-container {
+  width: var(--pc-width);
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.price-text {
+  color: var(--shop-price);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.line-price {
+  color: var(--shop-text-muted);
+  text-decoration: line-through;
+  font-size: 12px;
+}
+
+.ellipsis-1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ellipsis-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 后台通用内容面板 */
+.console-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.console-card {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+}
+
+.console-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.console-toolbar__left,
+.console-toolbar__right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 买家 PC 端覆盖 TDesign 品牌主色为商城红 */
+.pc-theme {
+  --td-brand-color: #f42424;
+  --td-brand-color-hover: #ff4242;
+  --td-brand-color-active: #d91c1c;
+  --td-brand-color-focus: #ffe0e0;
+  --td-brand-color-light: #fff1f1;
+}
