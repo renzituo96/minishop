@@ -1,0 +1,94 @@
+name: minishop
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: minishop-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+      - --innodb-buffer-pool-size=128M
+      - --performance-schema=OFF
+      - --max-connections=100
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 40s
+    networks:
+      - minishop-net
+
+  db-init:
+    image: mysql:8.0
+    container_name: minishop-db-init
+    restart: "no"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      MYSQL_PWD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required}
+      TZ: Asia/Shanghai
+    volumes:
+      - ./sql/03-admin-password.sql:/03-admin-password.sql:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["mysql -h mysql -uroot < /03-admin-password.sql"]
+    networks:
+      - minishop-net
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: minishop-backend
+    restart: unless-stopped
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      TZ: Asia/Shanghai
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/shop?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false"
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required}
+      MINISHOP_JWT_SECRET: ${MINISHOP_JWT_SECRET:?MINISHOP_JWT_SECRET is required}
+      MINISHOP_CORS_ORIGINS: ${MINISHOP_CORS_ORIGINS:-https://aws.lae.de5.net}
+      SWAGGER_ENABLED: "false"
+      MINISHOP_AI_API_URL: ${MINISHOP_AI_API_URL:-}
+      MINISHOP_AI_API_KEY: ${MINISHOP_AI_API_KEY:-}
+      MINISHOP_AI_MODEL: ${MINISHOP_AI_MODEL:-qwen3}
+      JAVA_OPTS: "${JAVA_OPTS:--Xms128m -Xmx384m -XX:+UseSerialGC}"
+    expose:
+      - "8080"
+    volumes:
+      - uploads:/app/uploads
+    networks:
+      - minishop-net
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    container_name: minishop-web
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${WEB_PORT:-80}:80"
+    networks:
+      - minishop-net
+
+volumes:
+  mysql-data:
+  uploads:
+
+networks:
+  minishop-net:
+    driver: bridge
