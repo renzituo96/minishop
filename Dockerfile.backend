@@ -6,6 +6,14 @@ WORKDIR /build
 COPY backend/pom.xml ./
 COPY backend/src ./src
 
+# 配置 Google 官方 Maven Central 镜像源，避免 GitHub Actions 共享 IP 触发 repo.maven.apache.org 429 限流
+RUN printf '%s\n' \
+  '<settings><mirrors><mirror>' \
+  '<id>google-maven-central</id>' \
+  '<url>https://maven-central.storage-download.googleapis.com/maven2</url>' \
+  '<mirrorOf>central</mirrorOf>' \
+  '</mirror></mirrors></settings>' > /tmp/settings.xml
+
 # 利用 BuildKit 缓存挂载复用 Maven 依赖，避免每次重新下载
 # 测试已在前置 backend-ci 阶段连 MySQL 8 跑完，此处跳过重复测试加快出包
 # --mount=type=cache,target=/root/.m2：BuildKit 缓存挂载
