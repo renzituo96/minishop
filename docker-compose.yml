@@ -16,9 +16,10 @@ services:
       - --innodb-buffer-pool-size=128M
       - --performance-schema=OFF
       - --max-connections=100
+    ports:
+      - "127.0.0.1:3306:3306"
     volumes:
       - mysql-data:/var/lib/mysql
-      - ./sql:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
       interval: 10s
@@ -28,30 +29,13 @@ services:
     networks:
       - minishop-net
 
-  db-init:
-    image: mysql:8.0
-    container_name: minishop-db-init
-    restart: "no"
-    depends_on:
-      mysql:
-        condition: service_healthy
-    environment:
-      MYSQL_PWD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required}
-      TZ: Asia/Shanghai
-    volumes:
-      - ./sql/03-admin-password.sql:/03-admin-password.sql:ro
-    entrypoint: ["/bin/sh", "-c"]
-    command: ["mysql -h mysql -uroot < /03-admin-password.sql"]
-    networks:
-      - minishop-net
-
   backend:
     image: ghcr.io/renzituo96/minishop-backend:${IMAGE_TAG:-latest}
     container_name: minishop-backend
     restart: unless-stopped
     depends_on:
-      db-init:
-        condition: service_completed_successfully
+      mysql:
+        condition: service_healthy
     environment:
       TZ: Asia/Shanghai
       SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/shop?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false"
