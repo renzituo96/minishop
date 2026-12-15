@@ -1,3 +1,4 @@
+SET NAMES utf8mb4;
 USE `shop`;
 
 -- 默认密码明文均为: 123456 (BCrypt 10 rounds)
