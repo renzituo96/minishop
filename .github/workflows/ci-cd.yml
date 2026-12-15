@@ -197,14 +197,20 @@ jobs:
           chmod 600 ~/.ssh/id_deploy
           ssh-keyscan -p "$SERVER_PORT" -H "$SERVER_HOST" >> ~/.ssh/known_hosts
 
-          # 2. 确保部署目录存在并同步 docker-compose.yml
+          # 2. 确保部署目录与 sql 初始化目录存在，并同步配置与初始 SQL（仅空库首次启动生效，后续不覆盖）
           ssh -p "$SERVER_PORT" -i ~/.ssh/id_deploy \
             "$SERVER_USER@$SERVER_HOST" \
-            "mkdir -p '$SERVER_DEPLOY_DIR'"
+            "mkdir -p '$SERVER_DEPLOY_DIR/sql'"
 
           scp -P "$SERVER_PORT" -i ~/.ssh/id_deploy \
             docker-compose.yml \
             "$SERVER_USER@$SERVER_HOST:$SERVER_DEPLOY_DIR/docker-compose.yml"
+          scp -P "$SERVER_PORT" -i ~/.ssh/id_deploy \
+            backend/src/main/resources/sql/schema.sql \
+            "$SERVER_USER@$SERVER_HOST:$SERVER_DEPLOY_DIR/sql/01-schema.sql"
+          scp -P "$SERVER_PORT" -i ~/.ssh/id_deploy \
+            backend/src/main/resources/sql/data.sql \
+            "$SERVER_USER@$SERVER_HOST:$SERVER_DEPLOY_DIR/sql/02-data.sql"
 
           # 3. 写入 .env、拉取最新应用镜像并重启 backend / web
           ENV_B64=$(printf '%s' "$PROD_ENV_FILE" | base64 -w 0)
