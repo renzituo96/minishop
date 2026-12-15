@@ -1,3 +1,18 @@
+# ===== 阶段 1：使用 Maven 编译打包可执行 Fat JAR =====
+FROM maven:3.9-eclipse-temurin-21 AS builder
+
+WORKDIR /build
+
+COPY backend/pom.xml ./
+COPY backend/src ./src
+
+# 利用 BuildKit 缓存挂载复用 Maven 依赖，避免每次重新下载
+# 测试已在前置 backend-ci 阶段连 MySQL 8 跑完，此处跳过重复测试加快出包
+# --mount=type=cache,target=/root/.m2：BuildKit 缓存挂载
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn -B clean package -DskipTests
+
+# ===== 阶段 2：仅拷贝 JAR 到精简 JRE 运行镜像 =====
 FROM eclipse-temurin:21-jre
 
 WORKDIR /app
@@ -5,8 +20,9 @@ WORKDIR /app
 ENV TZ=Asia/Shanghai \
     JAVA_OPTS="-Xms128m -Xmx384m -XX:+UseSerialGC"
 
-COPY app.jar /app/app.jar
+COPY --from=builder /build/target/mini-shop-backend-*.jar /app/app.jar
 
 EXPOSE 8080
 
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar --spring.profiles.active=prod"]
+

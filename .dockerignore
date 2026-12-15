@@ -1,0 +1,12 @@
+.git
+.github
+.env
+.env.*
+backend/target
+frontend/node_modules
+frontend/dist
+uploads
+docs
+*.log
+.idea
+.vscode
