@@ -2,7 +2,7 @@ name: minishop
 
 services:
   mysql:
-    image: mysql:8.0
+    image: ghcr.io/renzituo96/minishop-mysql:8.0
     container_name: minishop-mysql
     restart: unless-stopped
     environment:
