@@ -1,33 +1,53 @@
+# ==============================================================================
+# 业务仓 CI/CD 调用入口（以后开新项目直接复制本文件即可）
+# ------------------------------------------------------------------------------
+# 新项目复用速查（只需改 3 处）：
+#   1. 必填必改：修改下方 with.app_name（全小写项目名，需与 docker-compose.yml 镜像名一致）
+#   2. 必填必改：修改下方 with.health_check_path（改成新项目任意免登录 GET 接口，或留空 ""）
+#   3. 仓库配置：到新项目 GitHub -> Settings -> Secrets 填入下方 6 个 Secret 的真实值
+# ==============================================================================
+
+# 【按需修改】工作流展示名称（显示在 GitHub Actions 左侧列表）
 name: MiniShop CI/CD
 
+# 【按需修改】触发条件；如新项目主分支叫 master，把两处 [main] 改为 [master]
 on:
   pull_request:
     branches: [main]
   push:
     branches: [main]
-  workflow_dispatch:
+  workflow_dispatch: # 【无需修改】允许在 Actions 页面手动点按钮触发（修改 Secret 后常用）
 
+# 【无需修改】固定权限声明：读取代码 + 允许向 GHCR 推送/拉取本仓库镜像
 permissions:
   contents: read
   packages: write
 
 jobs:
   cicd:
+    # 【无需修改】引用中心可复用工作流；仅在中心仓发布不兼容大版本（如 v2）时才改 @v1
     uses: renzituo96/ci-workflows/.github/workflows/spring-vue-docker-deploy.yml@v1
+
     with:
-      app_name: minishop
-      deploy_branch: main
-      frontend_dir: frontend
-      backend_dir: backend
-      node_version: "22"
-      pnpm_version: "11"
-      java_version: "21"
-      schema_sql: backend/src/main/resources/sql/schema.sql
-      data_sql: backend/src/main/resources/sql/data.sql
-      health_check_path: /api/categories/tree
-      health_check_keyword: '"code":200'
-      mirror_mysql_to_ghcr: true
-      enable_deploy: true
+      # --- 【必改】新项目必须修改的参数 ---
+      app_name: minishop                     # 【必改】全小写英文名，用于生成 GHCR 镜像名和部署并发锁
+      health_check_path: /api/categories/tree # 【必改】免登录后端 GET 健康检查路径（无后端接口可留空 ""）
+
+      # --- 【按需修改】默认值已适配当前标准全栈项目，仅当新项目不同时才改 ---
+      health_check_keyword: '"code":200'     # 【按需修改】健康检查响应需包含的关键字（留空 "" 则只校验 HTTP 200）
+      deploy_branch: main                    # 【按需修改】触发打镜像与生产部署的主分支名（与上方 on.push 保持一致）
+      frontend_dir: frontend                 # 【按需修改】前端源码目录
+      backend_dir: backend                   # 【按需修改】后端源码目录
+      node_version: "22"                     # 【按需修改】前端 Node.js 版本（pnpm 11 要求 >= 22.13）
+      pnpm_version: "11"                     # 【按需修改】前端 pnpm 主版本号（需与本地 pnpm -v 一致）
+      java_version: "21"                     # 【按需修改】后端 JDK 版本（需与 backend/pom.xml 一致）
+      schema_sql: backend/src/main/resources/sql/schema.sql # 【按需修改】首次建表 SQL 路径（无初始化 SQL 可留空 ""）
+      data_sql: backend/src/main/resources/sql/data.sql     # 【按需修改】首次初始数据 SQL 路径（无初始数据可留空 ""）
+      mirror_mysql_to_ghcr: true             # 【按需修改】国内服务器防 Docker Hub 超时建议保持 true；海外服务器可设 false
+      enable_deploy: true                    # 【按需修改】新项目还没买服务器时可先设 false（只跑 CI + 推镜像）
+
+    # 【无需修改】以下 6 行密钥映射代码原样保留即可
+    # 只需去新项目 GitHub -> Settings -> Secrets and variables -> Actions 填入这 6 个密钥值
     secrets:
       SERVER_HOST: ${{ secrets.SERVER_HOST }}
       SERVER_PORT: ${{ secrets.SERVER_PORT }}
