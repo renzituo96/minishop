@@ -18,7 +18,7 @@ RUN printf '%s\n' \
 # 测试已在前置 backend-ci 阶段连 MySQL 8 跑完，此处跳过重复测试加快出包
 # --mount=type=cache,target=/root/.m2：BuildKit 缓存挂载
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B clean package -DskipTests
+    mvn -B -s /tmp/settings.xml clean package -DskipTests
 
 # ===== 阶段 2：仅拷贝 JAR 到精简 JRE 运行镜像 =====
 FROM eclipse-temurin:21-jre
