@@ -130,7 +130,7 @@ pnpm run dev
 | `MINISHOP_JWT_SECRET`                   | **必填**，32 位以上 JWT 签名强密钥        | 本地开发有默认值                    |
 | `MINISHOP_CORS_ORIGINS`                 | 允许跨域的前端地址白名单（逗号分隔）             | `http://localhost:5173,...` |
 | `WEB_PORT`                              | Docker 对外 Web 端口               | `80`                        |
-| `MINISHOP_AI_API_URL` / `KEY` / `MODEL` | 可选，OpenAI 兼容大模型接口（留空自动降级为内置导购） | 空                           |
+| `MINISHOP_AI_API_URL` / `KEY` / `MODEL` | 可选，OpenAI 兼容 Base URL（如 `https://.../api/v1`，自动补全 `/chat/completions`，留空自动降级为内置导购） | 空 |
 
 ***
 

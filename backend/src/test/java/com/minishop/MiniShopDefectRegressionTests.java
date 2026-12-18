@@ -1814,4 +1814,81 @@ class MiniShopDefectRegressionTests {
             if (admUserId != null) jdbcTemplate.update("DELETE FROM sys_user WHERE id = ?", admUserId);
         }
     }
+
+    /**
+     * AI 接口地址规范化：支持标准 Base URL（/api/v1、/api/v1/）自动补全 /chat/completions，同时向下兼容完整路径与 query 参数
+     */
+    @Test
+    void testAiBaseUrlAutoAppendsChatCompletions() throws Exception {
+        List<String> capturedUris = Collections.synchronizedList(new ArrayList<>());
+        HttpServer mockServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        try {
+            mockServer.createContext("/", exchange -> {
+                String requestUri = exchange.getRequestURI().toString();
+                capturedUris.add(requestUri);
+                if ("/api/v1/chat/completions".equals(requestUri)
+                        || "/openai/deployments/qwen/chat/completions?api-version=2024-02-01".equals(requestUri)) {
+                    byte[] ok = "{\"choices\":[{\"message\":{\"content\":\"标准接口调用成功\"}}]}"
+                            .getBytes(StandardCharsets.UTF_8);
+                    exchange.getResponseHeaders().add("Content-Type", "application/json");
+                    exchange.sendResponseHeaders(200, ok.length);
+                    try (OutputStream os = exchange.getResponseBody()) {
+                        os.write(ok);
+                    }
+                } else {
+                    byte[] notFound = "not found".getBytes(StandardCharsets.UTF_8);
+                    exchange.sendResponseHeaders(404, notFound.length);
+                    try (OutputStream os = exchange.getResponseBody()) {
+                        os.write(notFound);
+                    }
+                }
+            });
+            mockServer.start();
+            int port = mockServer.getAddress().getPort();
+
+            AiChatServiceImpl svc = new AiChatServiceImpl(objectMapper);
+            ReflectionTestUtils.setField(svc, "apiKey", "test-key");
+            ReflectionTestUtils.setField(svc, "model", "qwen3");
+            ReflectionTestUtils.setField(svc, "connectTimeoutMs", 2000);
+            ReflectionTestUtils.setField(svc, "readTimeoutMs", 3000);
+            ReflectionTestUtils.setField(svc, "maxRetries", 0);
+
+            AiChatDTO dto = new AiChatDTO();
+            dto.setMessage("测试标准 Base URL");
+
+            // 1. 标准 Base URL（不带尾部斜杠）
+            ReflectionTestUtils.setField(svc, "apiUrl", "http://127.0.0.1:" + port + "/api/v1");
+            AiChatVO r1 = svc.chat(dto);
+            assertTrue(r1.getConfigured());
+            assertEquals("标准接口调用成功", r1.getReply());
+
+            // 2. 标准 Base URL（带尾部斜杠）
+            ReflectionTestUtils.setField(svc, "apiUrl", "http://127.0.0.1:" + port + "/api/v1/");
+            AiChatVO r2 = svc.chat(dto);
+            assertTrue(r2.getConfigured());
+            assertEquals("标准接口调用成功", r2.getReply());
+
+            // 3. 完整地址（向下兼容，不重复拼接）
+            ReflectionTestUtils.setField(svc, "apiUrl", "http://127.0.0.1:" + port + "/api/v1/chat/completions");
+            AiChatVO r3 = svc.chat(dto);
+            assertTrue(r3.getConfigured());
+            assertEquals("标准接口调用成功", r3.getReply());
+
+            // 4. 带 query 参数的完整地址（如 Azure OpenAI）
+            ReflectionTestUtils.setField(svc, "apiUrl",
+                    "http://127.0.0.1:" + port + "/openai/deployments/qwen/chat/completions?api-version=2024-02-01");
+            AiChatVO r4 = svc.chat(dto);
+            assertTrue(r4.getConfigured());
+            assertEquals("标准接口调用成功", r4.getReply());
+
+            assertEquals(List.of(
+                    "/api/v1/chat/completions",
+                    "/api/v1/chat/completions",
+                    "/api/v1/chat/completions",
+                    "/openai/deployments/qwen/chat/completions?api-version=2024-02-01"
+            ), capturedUris);
+        } finally {
+            mockServer.stop(0);
+        }
+    }
 }

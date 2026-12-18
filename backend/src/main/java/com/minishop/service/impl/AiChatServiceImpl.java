@@ -20,6 +20,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -59,12 +60,12 @@ public class AiChatServiceImpl implements AiChatService {
 
     @Override
     public AiChatVO chat(AiChatDTO dto) {
-        String resolvedUrl = normalizeConfigValue(apiUrl);
+        String resolvedUrl = resolveChatCompletionsUrl(apiUrl);
         String resolvedKey = normalizeConfigValue(apiKey);
         String resolvedModel = normalizeConfigValue(model);
         if (!StringUtils.hasText(resolvedUrl) || !StringUtils.hasText(resolvedKey)) {
             return new AiChatVO(
-                    "AI 智能客服尚未配置接口地址或 API Key。请在项目根目录 mini-shop/.env 中配置 MINISHOP_AI_API_URL、MINISHOP_AI_API_KEY、MINISHOP_AI_MODEL 后重启后端即可使用。",
+                    "AI 智能客服尚未配置接口地址或 API Key。请在项目根目录 .env 中配置 MINISHOP_AI_API_URL、MINISHOP_AI_API_KEY、MINISHOP_AI_MODEL 后重启后端即可使用。",
                     false
             );
         }
@@ -202,6 +203,30 @@ public class AiChatServiceImpl implements AiChatService {
             return "";
         }
         return THINK_TAG_PATTERN.matcher(raw).replaceAll("").trim();
+    }
+
+    String resolveChatCompletionsUrl(String rawUrl) {
+        String normalized = normalizeConfigValue(rawUrl);
+        if (!StringUtils.hasText(normalized)) {
+            return "";
+        }
+        int queryIdx = normalized.indexOf('?');
+        String basePart = queryIdx >= 0 ? normalized.substring(0, queryIdx) : normalized;
+        String queryPart = queryIdx >= 0 ? normalized.substring(queryIdx) : "";
+
+        String trimmedBase = stripTrailingSlashes(basePart);
+        if (trimmedBase.toLowerCase(Locale.ROOT).endsWith("/chat/completions")) {
+            return trimmedBase + queryPart;
+        }
+        return trimmedBase + "/chat/completions" + queryPart;
+    }
+
+    private String stripTrailingSlashes(String value) {
+        int end = value.length();
+        while (end > 0 && value.charAt(end - 1) == '/') {
+            end--;
+        }
+        return value.substring(0, end);
     }
 
     private String normalizeConfigValue(String raw) {

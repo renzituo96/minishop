@@ -54,7 +54,7 @@ minishop:
     login-fail-window-seconds: ${MINISHOP_LOGIN_FAIL_WINDOW_SECONDS:300}
     login-lock-seconds: ${MINISHOP_LOGIN_LOCK_SECONDS:300}
   ai:
-    api-url: ${MINISHOP_AI_API_URL:}          # 兼容 OpenAI 格式接口地址（在项目根目录 .env 或环境变量中配置）
+    api-url: ${MINISHOP_AI_API_URL:}          # OpenAI 兼容 Base URL，如 https://api.example.com/api/v1（自动补全 /chat/completions，兼容完整地址）
     api-key: ${MINISHOP_AI_API_KEY:}          # API Key（在项目根目录 .env 或环境变量中配置，切勿提交仓库）
     model: ${MINISHOP_AI_MODEL:}              # 模型名称，如 qwen3 / deepseek-chat / gpt-4o-mini
     connect-timeout-ms: ${MINISHOP_AI_CONNECT_TIMEOUT_MS:5000}
