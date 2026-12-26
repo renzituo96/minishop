@@ -1,4 +1,4 @@
-# MiniShop 多端全栈电商系统（Spring Boot 3 + Vue 3）
+# MiniShop 多端电商系统（Spring Boot 3 + Vue 3）
 
 ![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk\&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.5-6DB33F?logo=springboot\&logoColor=white)
